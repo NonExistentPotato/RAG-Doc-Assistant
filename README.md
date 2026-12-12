@@ -37,78 +37,8 @@ RAG-Doc-Assistant/
 |-- src/
 |   |-- main.py
 |   |-- embeddings.py
-|   `-- embedding_exp.py
 |-- test/
 |   `-- chunk_test.py
 |-- README.md
 `-- .gitignore
 ```
-
-## Prerequisites
-
-- Python 3.10 or newer
-- [Ollama](https://ollama.com/) (required once local answer generation is implemented)
-- Internet access on the first run to download the embedding model
-
-## Setup
-
-Create and activate a virtual environment on Windows:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-Install the Python dependencies:
-
-```powershell
-pip install pypdf sentence-transformers chromadb pytest
-```
-
-The embedding model is downloaded automatically when the application first loads it.
-
-Install and start Ollama separately, then pull a model you want to use. For example:
-
-```powershell
-ollama pull llama3.2
-ollama serve
-```
-
-## Run the current application
-
-From the project root:
-
-```powershell
-python -m src.main
-```
-
-The script reads the PDF in `data/`, extracts and chunks its text, validates the chunks, loads `sentence-transformers/all-mpnet-base-v2`, and prints the resulting embedding shape.
-
-
-## Run tests
-
-```powershell
-pytest
-```
-
-The existing tests verify that chunking preserves the original text and does not exceed the configured chunk size.
-
-
-## Roadmap
-
-- [x] Extract text from PDF files
-- [x] Split text into fixed-size word-boundary chunks
-- [x] Generate embeddings with Sentence Transformers
-- [ ] Add ChromaDB collections
-- [ ] Implement query embedding and similarity search
-- [ ] Retrieve relevant document context
-- [ ] Connect retrieved context to an Ollama model
-- [ ] Add a command-line or web interface
-- [ ] Support multiple PDF documents
-
-## Development notes
-
-- Reuse the same embedding model for documents and questions.
-- Keep chunk metadata such as source file, page number, and chunk index.
-- Do not send document text or embeddings to external services if local-only processing is required.
-- Use a separate collection or metadata filter when indexing multiple documents.

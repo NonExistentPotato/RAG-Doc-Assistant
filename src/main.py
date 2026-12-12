@@ -1,4 +1,5 @@
 from pypdf import PdfReader 
+from src import embeddings
 
 reader = PdfReader("./data/Software_Engineer_Switch_Resume_Template.pdf")
 
@@ -12,7 +13,6 @@ def extract_text_from_pdf(reader,pdf_content):
         }
         pdf_content.append(extracted_page)
 
-
 def split_into_chunks(text, chunk_size):
     if text is None :
         return []
@@ -23,57 +23,8 @@ def split_into_chunks(text, chunk_size):
     chunks = [text[i:i + chunk_size] for i in range(0, len(text), chunk_size)]
     return chunks
 
-
-def main():
-    print("MY FIRST RAG CAPSTONE!")
-    print(len(reader.pages))
-    pdf_content = []
-    extract_text_from_pdf(reader, pdf_content)
-    #print(pdf_content)
-
-    chunk_size = 1000
-    all_chunks = []
-
-    # Split extracted content into chunks
-    for record in pdf_content:
-        chunks = split_into_chunks_word_boundary(record["text"], chunk_size)
-        for chunk_index,chunk in enumerate(chunks):
-            chunk_dict = {
-                "page": record["page_num"],
-                "chunk_index": chunk_index,
-                "text": chunk
-            }
-            all_chunks.append(chunk_dict)
-    
-    print("Total chunks:", len(all_chunks))
-
-    # Validate generated chunks
-    for chunk in all_chunks:
-        # Check each chunk is atmost chunk_size
-        if len(chunk["text"]) > chunk_size:
-            raise ValueError(f"text greater than chunk_size for chunk "f"{chunk['chunk_index']} page {chunk['page']}")
-
-        print(len(chunk["text"]))
-
-    # Verify chunks reproduce the original extracted content
-    for record in pdf_content:
-        page_num = record["page_num"]
-        original_text = record["text"]
-
-        page_chunks = []
-        for chunk in all_chunks:
-            if chunk["page"] == page_num:
-                page_chunks.append(chunk["text"])
-
-        reconstructed_text = "".join(page_chunks)
-
-        if reconstructed_text != original_text:
-            raise ValueError(f"Text mismatch on page {page_num}")
-
-    print("All pages reconstructed successfully!")        
-
 def split_into_chunks_word_boundary(text, chunk_size):
-    print("split_into_chunks_word_boundary")
+    #print("split_into_chunks_word_boundary")
 
     if text is None :
         return []
@@ -99,6 +50,74 @@ def split_into_chunks_word_boundary(text, chunk_size):
         start = split_index
        
     return chunks
+
+def main():
+    print("MY FIRST RAG CAPSTONE!")
+
+################## Extraction #####################    
+    print("Total Pages: ",len(reader.pages))
+    pdf_content = []
+    extract_text_from_pdf(reader, pdf_content)
+    #print(pdf_content)
+
+################## Chunking #####################
+    chunk_size = 1000
+    all_chunks = []
+
+    # Split extracted content into chunks
+    for record in pdf_content:
+        chunks = split_into_chunks_word_boundary(record["text"], chunk_size)
+        for chunk_index,chunk in enumerate(chunks):
+            chunk_dict = {
+                "page": record["page_num"],
+                "chunk_index": chunk_index,
+                "text": chunk
+            }
+            all_chunks.append(chunk_dict)
+    
+    print("Total chunks: ", len(all_chunks))
+
+    # Validate generated chunks
+    for chunk in all_chunks:
+        # Check each chunk is atmost chunk_size
+        if len(chunk["text"]) > chunk_size:
+            raise ValueError(f"text greater than chunk_size for chunk "f"{chunk['chunk_index']} page {chunk['page']}")
+
+        #print(len(chunk["text"]))
+
+    # Verify chunks reproduce the original extracted content
+    for record in pdf_content:
+        page_num = record["page_num"]
+        original_text = record["text"]
+
+        page_chunks = []
+        for chunk in all_chunks:
+            if chunk["page"] == page_num:
+                page_chunks.append(chunk["text"])
+
+        reconstructed_text = "".join(page_chunks)
+
+        if reconstructed_text != original_text:
+            raise ValueError(f"Text mismatch on page {page_num}")
+
+    print("All pages reconstructed successfully !")        
+
+################## Embedding #####################
+    model = embeddings.load_embedding_model()
+
+    # embed the chunks
+    embedded_chunks = embeddings.embed_chunks(model, all_chunks)
+    print("Embedded Chunks Shape: ", embedded_chunks.shape)
+
+    # embed the query
+    query = ["How is the application deployed?"]
+    embedded_query = embeddings.embed_query(model,query)
+    print("Embedded Query Shape: ", embedded_query.shape)
+
+    # get cosine similarity score
+    similarity_score = embeddings.find_cosine_similarity(embedded_chunks,embedded_query)
+    print("Cosine Similarity Score: ", similarity_score)
+    print("Cosine Similarity shape: ", similarity_score.shape)
 
 
 if __name__ == "__main__":
